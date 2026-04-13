@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BorderReady — Know What to Show Next</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --sky: #e8f4f8;
+            --cloud: #ffffff;
+            --ocean: #1b6b93;
+            --ocean-deep: #144a6a;
+            --sand: #f5efe6;
+            --warm: #e8985e;
+            --warm-deep: #c47a42;
+            --text: #2c3e50;
+            --text-light: #5a7184;
+            --border: rgba(27, 107, 147, 0.15);
+            --stamp: #c0392b;
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--sky);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .topographic {
+            position: fixed;
+            inset: 0;
+            opacity: 0.035;
+            background-image:
+                repeating-radial-gradient(circle at 20% 50%, transparent 0, transparent 40px, rgba(27, 107, 147, 0.3) 40px, rgba(27, 107, 147, 0.3) 41px, transparent 41px, transparent 80px),
+                repeating-radial-gradient(circle at 80% 30%, transparent 0, transparent 55px, rgba(27, 107, 147, 0.2) 55px, rgba(27, 107, 147, 0.2) 56px, transparent 56px, transparent 110px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 28px 20px 48px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .passport-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--ocean);
+            padding: 10px 0 16px;
+            border-bottom: 2px solid var(--ocean);
+            margin-bottom: 32px;
+        }
+
+        .passport-bar .dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .passport-bar .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--ocean);
+            opacity: 0.3;
+        }
+
+        .passport-bar .dot.active {
+            opacity: 1;
+        }
+
+        .card {
+            background: var(--cloud);
+            border-radius: 16px;
+            padding: 40px 36px;
+            box-shadow:
+                0 1px 3px rgba(0, 0, 0, 0.06),
+                0 12px 40px rgba(27, 107, 147, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--ocean), var(--warm), var(--ocean));
+        }
+
+        .stamp {
+            position: absolute;
+            top: 28px;
+            right: 28px;
+            width: 80px;
+            height: 80px;
+            border: 3px solid var(--stamp);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.55rem;
+            font-weight: 700;
+            color: var(--stamp);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            line-height: 1.3;
+            transform: rotate(12deg);
+            opacity: 0.35;
+        }
+
+        .card-header {
+            margin-bottom: 28px;
+        }
+
+        .app-icon {
+            width: 88px;
+            height: 88px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, var(--ocean) 0%, var(--ocean-deep) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(27, 107, 147, 0.25);
+        }
+
+        .app-icon svg {
+            width: 44px;
+            height: 44px;
+            fill: none;
+            stroke: white;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        h1 {
+            font-family: 'Source Serif 4', Georgia, serif;
+            font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+            font-weight: 700;
+            color: var(--ocean-deep);
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--warm);
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .desc {
+            font-size: 1.05rem;
+            color: var(--text-light);
+            line-height: 1.7;
+            max-width: 580px;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 5px 14px;
+            border-radius: 100px;
+            letter-spacing: 0.03em;
+        }
+
+        .tag.blue {
+            background: rgba(27, 107, 147, 0.1);
+            color: var(--ocean);
+        }
+
+        .tag.warm {
+            background: rgba(232, 152, 94, 0.15);
+            color: var(--warm-deep);
+        }
+
+        .cta-area {
+            margin-top: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--ocean);
+            color: white;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 14px 30px;
+            border-radius: 12px;
+            text-decoration: none;
+            border: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 18px rgba(27, 107, 147, 0.3);
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(27, 107, 147, 0.4);
+        }
+
+        .btn-download svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .cta-note {
+            font-size: 0.88rem;
+            color: var(--text-light);
+        }
+
+        .checkpoints {
+            margin-top: 36px;
+        }
+
+        .checkpoints-title {
+            font-family: 'Source Serif 4', Georgia, serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--ocean-deep);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .checkpoint-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        @media (min-width: 640px) {
+            .checkpoint-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .cp-card {
+            background: var(--sand);
+            border-radius: 12px;
+            padding: 20px 22px;
+            position: relative;
+        }
+
+        .cp-card h3 {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--ocean-deep);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cp-card h3 .cp-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--ocean);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .cp-card h3 .cp-icon svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: white;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .cp-card p {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        .cp-card.wide {
+            grid-column: 1 / -1;
+        }
+
+        .journey-strip {
+            margin-top: 36px;
+            background: linear-gradient(135deg, var(--ocean-deep) 0%, var(--ocean) 100%);
+            border-radius: 12px;
+            padding: 28px 28px;
+            color: white;
+        }
+
+        .journey-strip h2 {
+            font-family: 'Source Serif 4', Georgia, serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .journey-flow {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            font-size: 0.82rem;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        .journey-flow .step {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 5px 14px;
+            border-radius: 100px;
+            white-space: nowrap;
+        }
+
+        .journey-flow .arrow {
+            opacity: 0.5;
+            font-size: 0.9rem;
+        }
+
+        .features {
+            margin-top: 36px;
+        }
+
+        .features-title {
+            font-family: 'Source Serif 4', Georgia, serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--ocean-deep);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .feat-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .feat-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .feat-check {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: rgba(27, 107, 147, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .feat-check svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--ocean);
+            stroke-width: 2.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .feat-item p {
+            font-size: 0.95rem;
+            color: var(--text-light);
+            line-height: 1.55;
+        }
+
+        .feat-item p strong {
+            color: var(--text);
+        }
+
+        footer {
+            margin-top: 44px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        footer a {
+            color: var(--ocean);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 28px 20px;
+            }
+
+            .stamp {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topographic" aria-hidden="true"></div>
+
+    <div class="wrapper">
+        <div class="passport-bar">
+            <span>BorderReady</span>
+            <div class="dots">
+                <div class="dot active"></div>
+                <div class="dot active"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="stamp">Travel<br>Ready<br>✓</div>
+
+            <div class="card-header">
+                <div class="app-icon">
+                    <svg viewBox="0 0 44 44">
+                        <rect x="8" y="4" width="28" height="36" rx="3" />
+                        <line x1="14" y1="12" x2="30" y2="12" />
+                        <line x1="14" y1="18" x2="26" y2="18" />
+                        <line x1="14" y1="24" x2="28" y2="24" />
+                        <circle cx="22" cy="33" r="3" />
+                    </svg>
+                </div>
+
+                <h1>BorderReady</h1>
+                <p class="subtitle">Know what to show next</p>
+                <p class="desc">Keep passports, visas, boarding passes, hotel bookings, and travel proofs in one place. Use Checkpoint Mode to know what to show now and what to keep ready next.</p>
+
+                <div class="tags">
+                    <span class="tag blue">Free</span>
+                    <span class="tag blue">iPhone & iPad</span>
+                    <span class="tag blue">iOS 26.4+</span>
+                    <span class="tag warm">Travel</span>
+                    <span class="tag warm">Offline Access</span>
+                </div>
+
+                <div class="cta-area">
+                    <a href="https://apps.apple.com/us/app/borderready/id6761826726?uo=4" class="btn-download" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                        Download on the App Store
+                    </a>
+                    <span class="cta-note">4+ · 3.9 MB</span>
+                </div>
+            </div>
+
+            <div class="checkpoints">
+                <h2 class="checkpoints-title">Checkpoint Mode</h2>
+                <div class="checkpoint-grid">
+                    <div class="cp-card">
+                        <h3>
+                            <span class="cp-icon"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg></span>
+                            Show Now
+                        </h3>
+                        <p>See exactly which document to present at each stage of your journey — check-in, security, immigration, or hotel.</p>
+                    </div>
+                    <div class="cp-card">
+                        <h3>
+                            <span class="cp-icon"><svg viewBox="0 0 16 16"><polyline points="4 8 8 4 12 8"/><line x1="8" y1="4" x2="8" y2="13"/></svg></span>
+                            Keep Ready Next
+                        </h3>
+                        <p>Stay one step ahead. Know what document to have at hand before you reach the next checkpoint.</p>
+                    </div>
+                    <div class="cp-card">
+                        <h3>
+                            <span class="cp-icon"><svg viewBox="0 0 16 16"><path d="M4 8h8M8 4v8"/></svg></span>
+                            Backup Recommended
+                        </h3>
+                        <p>Get calm suggestions about backup proofs that may help — insurance copies, return tickets, or invitation letters.</p>
+                    </div>
+                    <div class="cp-card">
+                        <h3>
+                            <span class="cp-icon"><svg viewBox="0 0 16 16"><path d="M3 13l5-5 5 5M3 8l5-5 5 5"/></svg></span>
+                            Missing Documents
+                        </h3>
+                        <p>Spot gaps before they become problems. BorderReady flags what you may still need before the next checkpoint.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="journey-strip">
+                <h2>Real Travel Checkpoints</h2>
+                <div class="journey-flow">
+                    <span class="step">Home</span>
+                    <span class="arrow">→</span>
+                    <span class="step">Check-in</span>
+                    <span class="arrow">→</span>
+                    <span class="step">Security</span>
+                    <span class="arrow">→</span>
+                    <span class="step">Boarding</span>
+                    <span class="arrow">→</span>
+                    <span class="step">Immigration</span>
+                    <span class="arrow">→</span>
+                    <span class="step">Hotel</span>
+                    <span class="arrow">→</span>
+                    <span class="step">Car Rental</span>
+                </div>
+            </div>
+
+            <div class="features">
+                <h2 class="features-title">Everything You Need</h2>
+                <div class="feat-list">
+                    <div class="feat-item">
+                        <div class="feat-check"><svg viewBox="0 0 14 14"><polyline points="2 7 5.5 10.5 12 3.5"/></svg></div>
+                        <p><strong>Organize by trip</strong> — Create trips and connect every document to the right destination, dates, and journey.</p>
+                    </div>
+                    <div class="feat-item">
+                        <div class="feat-check"><svg viewBox="0 0 14 14"><polyline points="2 7 5.5 10.5 12 3.5"/></svg></div>
+                        <p><strong>Import anything</strong> — PDFs, photos, scans, screenshots, boarding passes, passport copies, hotel confirmations, insurance files.</p>
+                    </div>
+                    <div class="feat-item">
+                        <div class="feat-check"><svg viewBox="0 0 14 14"><polyline points="2 7 5.5 10.5 12 3.5"/></svg></div>
+                        <p><strong>Offline access</strong> — Keep important travel files available even without internet connection.</p>
+                    </div>
+                    <div class="feat-item">
+                        <div class="feat-check"><svg viewBox="0 0 14 14"><polyline points="2 7 5.5 10.5 12 3.5"/></svg></div>
+                        <p><strong>Fast search</strong> — Find documents by trip, destination, type, booking reference, airline, hotel, or keyword.</p>
+                    </div>
+                    <div class="feat-item">
+                        <div class="feat-check"><svg viewBox="0 0 14 14"><polyline points="2 7 5.5 10.5 12 3.5"/></svg></div>
+                        <p><strong>Date awareness</strong> — Track departures, returns, passport expiration, visa validity, and other time-sensitive details.</p>
+                    </div>
+                    <div class="feat-item">
+                        <div class="feat-check"><svg viewBox="0 0 14 14"><polyline points="2 7 5.5 10.5 12 3.5"/></svg></div>
+                        <p><strong>Ask Next at Border</strong> — Contextual guidance about what may be needed next at each travel stage.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p><a href="privacy.html">Privacy Policy</a> · © BorderReady</p>
+        </footer>
+    </div>
+</body>
+
+</html>
